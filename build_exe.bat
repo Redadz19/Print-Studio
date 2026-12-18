@@ -2,50 +2,34 @@
 setlocal
 cd /d "%~dp0"
 
-echo ==========================================
-echo          Print Studio - Windows Build
-echo ==========================================
-echo.
-
-where python >nul 2>nul
+REM Build Print Studio for Windows. Run this script from any working directory.
+where py >nul 2>nul
 if errorlevel 1 (
-    echo ERROR: Python 3.9 or newer was not found.
-    echo Install Python and enable "Add Python to PATH".
+    echo [ERROR] Python Launcher (py) was not found. Install Python 3.10+ first.
     pause
     exit /b 1
 )
 
-python -m pip install --upgrade pip
+py -3 -m pip install --upgrade pip
+if errorlevel 1 goto :error
+py -3 -m pip install -r requirements-dev.txt
 if errorlevel 1 goto :error
 
-python -m pip install pypdf pypdfium2 pillow pyinstaller tkinterdnd2 pytest
+py -3 -m pytest -q
 if errorlevel 1 goto :error
 
-echo.
-echo Running automated engine tests...
-python -m pytest -q test_print_studio.py
-if errorlevel 1 goto :error
-
-echo.
-echo Building standalone application...
-python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-  --name "Print Studio" ^
-  --icon "print_studio.ico" ^
-  --collect-all pypdfium2 ^
-  --collect-all PIL ^
-  --collect-all tkinterdnd2 ^
-  "print_studio.py"
+py -3 -m PyInstaller --noconfirm --clean --onefile --windowed ^
+  --name "Print Studio" --icon "print_studio.ico" ^
+  --collect-all pypdfium2 print_studio.py
 if errorlevel 1 goto :error
 
 echo.
-echo BUILD SUCCESSFUL
-echo Output: "%~dp0distPrint Studio.exe"
-echo.
+echo [SUCCESS] Build created: dist\Print Studio.exe
 pause
 exit /b 0
 
 :error
 echo.
-echo BUILD FAILED. Review the error messages above.
+echo [ERROR] Build failed. Review the error messages above.
 pause
 exit /b 1
