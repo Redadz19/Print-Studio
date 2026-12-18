@@ -78,3 +78,26 @@ def test_cover_is_exported_separately(sample_pdf, tmp_path):
 def test_invalid_page_range_is_rejected():
     with pytest.raises(ps.UserError):
         ps.parse_range("1-999", 32)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("page_w", float("nan")), ("sheet_h", float("inf")), ("price", float("nan"))],
+)
+def test_non_finite_job_values_are_rejected(field, value):
+    job = ps.Job(crop=False, fold=False)
+    setattr(job, field, value)
+    with pytest.raises(ps.UserError):
+        job.validate()
+
+
+def test_unknown_imposition_mode_is_rejected():
+    job = ps.Job(mode="unknown", crop=False, fold=False)
+    with pytest.raises(ps.UserError):
+        job.validate()
+
+
+def test_zero_copies_are_rejected():
+    job = ps.Job(copies=0, crop=False, fold=False)
+    with pytest.raises(ps.UserError):
+        job.validate()
