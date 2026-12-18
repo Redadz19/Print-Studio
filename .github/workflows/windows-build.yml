@@ -1,0 +1,38 @@
+name: Windows build and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Build Windows executable
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name "Print Studio" --icon "print_studio.ico"
+          --collect-all pypdfium2 print_studio.py
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Print-Studio-Windows
+          path: dist/Print Studio.exe
+          if-no-files-found: error
