@@ -152,6 +152,28 @@ class Job:
         return (self.gap_x, self.gap_y)
 
     def validate(self):
+        # Reject NaN/infinity and non-numeric values before any geometry is calculated.
+        numeric_fields = (
+            "page_w", "page_h", "sheet_w", "sheet_h", "per_sig",
+            "slug", "margin_l", "margin_r", "margin_t", "margin_b",
+            "bleed", "gripper", "gutter", "paper_mm", "cover_mm",
+            "rep_cols", "rep_rows", "gap_x", "gap_y", "copies",
+            "waste", "price", "grind_mm", "folio_size",
+        )
+        for name in numeric_fields:
+            try:
+                finite = math.isfinite(float(getattr(self, name)))
+            except (TypeError, ValueError, OverflowError):
+                finite = False
+            if not finite:
+                raise UserError(T("القيمة المدخلة في الحقل {name} يجب أن تكون رقمًا محدودًا").format(name=name))
+
+        if self.mode not in (MODE_NESTED, MODE_FOLDED, MODE_REPEAT):
+            raise UserError(T("نمط التصفيف غير معروف"))
+
+        if self.copies <= 0:
+            raise UserError(T("عدد النسخ يجب أن يكون أكبر من صفر"))
+
         if self.page_w <= 0 or self.page_h <= 0:
             raise UserError(T("قياس الصفحة يجب أن يكون أكبر من صفر"))
         if self.mode == MODE_FOLDED and self.per_sig != 0 and self.per_sig not in FOLDED_LAYOUTS:
